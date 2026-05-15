@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-lang-key="login_title">Krishi Suraksha - Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-green: #2e7d32;
+      --light-green: #4caf50;
+      --glass-bg: rgba(255, 255, 255, 0.90); /* Increased opacity for better readability */
+      --text-dark: #1a1a1a;
+      --white: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      /* FALLBACK: Green Gradient if image fails */
+      background: linear-gradient(135deg, #1b5e20 0%, #4caf50 100%); 
+    }
+
+    /* 1. Background Image Layer */
+    .bg-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      /* Sugarcane field image */
+      background: url('https://images.unsplash.com/photo-1596711909776-92f7c0411311?q=80&w=1920&auto=format&fit=crop');
+      background-size: cover;
+      background-position: center;
+      z-index: 0; /* Base Layer */
+      opacity: 0.6; /* Blend with the green gradient */
+      animation: slowZoom 20s infinite alternate;
+    }
+
+    /* 2. Pattern Overlay (Makes it look techy) */
+    .bg-pattern {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: radial-gradient(#ffffff 1px, transparent 1px);
+      background-size: 30px 30px;
+      opacity: 0.1;
+      z-index: 1; /* Sit on top of image */
+    }
+
+    @keyframes slowZoom {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.15); }
+    }
+
+    /* 3. Login Card */
+    .login-box {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 45px 40px;
+      border-radius: 25px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      width: 380px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      position: relative;
+      z-index: 10; /* Top Layer */
+      animation: floatUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Logo Styling */
+    .college-logo {
+      width: 90px;
+      height: 90px;
+      margin-bottom: 15px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+      transition: transform 0.3s;
+    }
+    .college-logo:hover { transform: scale(1.1) rotate(5deg); }
+
+    .login-box h2 {
+      color: var(--primary-green);
+      margin: 0 0 30px;
+      font-weight: 700;
+      font-size: 1.8em;
+    }
+
+    /* Inputs */
+    .input-group {
+      position: relative;
+      margin: 20px 0;
+    }
+
+    .input-group i {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary-green);
+      font-size: 1.1em;
+      transition: 0.3s;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 15px 15px 15px 50px;
+      border-radius: 12px;
+      border: 2px solid #e0e0e0;
+      background: #f8f9fa;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1em;
+      transition: all 0.3s;
+      box-sizing: border-box;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: var(--primary-green);
+      background: #fff;
+      box-shadow: 0 5px 15px rgba(46, 125, 50, 0.15);
+    }
+    .input-group input:focus + i { color: var(--light-green); }
+
+    /* Button */
+    .login-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #2e7d32, #66bb6a);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(46, 125, 50, 0.3);
+      transition: 0.3s;
+      margin-top: 10px;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(46, 125, 50, 0.4);
+    }
+
+    /* Lang Switcher */
+    .lang-switcher {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(5px);
+      padding: 5px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.4);
+      z-index: 20;
+    }
+
+    .lang-switcher button {
+      padding: 6px 14px;
+      border: none;
+      background: transparent;
+      color: white;
+      border-radius: 15px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+    .lang-switcher button.active { background: white; color: var(--primary-green); }
+
+    /* Utilities */
+    .hidden { display: none; }
+    #message { color: #d32f2f; margin-top: 15px; font-weight: 600; font-size: 0.9em; }
+    #recaptcha-container { display: flex; justify-content: center; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="bg-image"></div>
+  
+  <div class="bg-pattern"></div>
+
+  <div class="lang-switcher">
+    <button id="lang-en" onclick="setLanguage('en')">EN</button>
+    <button id="lang-kn" onclick="setLanguage('kn')">ಕ</button>
+  </div>
+
+  <div class="login-box">
+    
+    <img src="images/Screenshot 2025-10-13 010249.png" alt="Logo" class="college-logo">
+
+    <h2 data-lang-key="login_heading">Welcome Back</h2>
+
+    <div id="phone-section">
+        <div class="input-group">
+            <input type="tel" id="phoneNumber" placeholder="+91 99999 99999" value="+91">
+            <i class="fas fa-phone-alt"></i>
+        </div>
+        
+        <div id="recaptcha-container"></div>
+        
+        <button onclick="sendOTP()" class="login-btn" id="sendBtn" data-lang-key="btn_send_otp">
+           Send OTP
+        </button>
+    </div>
+
+    <div id="otp-section" class="hidden">
+        <p style="color: #555; font-size: 0.9em; margin-bottom: 15px;">
+           <span data-lang-key="msg_otp_sent_subtitle">Code sent to your phone</span>
+        </p>
+        <div class="input-group">
+            <input type="number" id="otpCode" placeholder="123456" style="letter-spacing: 5px; text-align: center; font-weight: 700;">
+            <i class="fas fa-lock"></i>
+        </div>
+        <button onclick="verifyOTP()" class="login-btn" data-lang-key="btn_verify">
+           Verify Login
+        </button>
+    </div>
+
+    <p id="message"></p>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-auth.js"></script>
+
+<script>
+// --- UI & TRANSLATIONS ---
+const translations = {
+  en: {
+    login_title: "Krishi Suraksha - Login",
+    login_heading: "Welcome Back",
+    btn_send_otp: "Get OTP",
+    btn_verify: "Verify Login",
+    msg_otp_sent_subtitle: "Enter the code sent to your mobile",
+    login_success: "Login successful! Entering field...",
+    error_invalid_phone: "Please enter a valid number (+91...)",
+    msg_otp_sent: "OTP Sent Successfully!",
+    placeholder_phone: "+91 99999 99999"
+  },
+  kn: {
+    login_title: "ಕೃಷಿ ಸುರಕ್ಷಾ - ಲಾಗಿನ್",
+    login_heading: "ಸ್ವಾಗತ",
+    btn_send_otp: "OTP ಪಡೆಯಿರಿ",
+    btn_verify: "ಲಾಗಿನ್ ಮಾಡಿ",
+    msg_otp_sent_subtitle: "ನಿಮ್ಮ ಮೊಬೈಲ್‌ಗೆ ಕಳುಹಿಸಲಾದ ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ",
+    login_success: "ಯಶಸ್ವಿಯಾಗಿದೆ! ಕ್ಷೇತ್ರವನ್ನು ಪ್ರವೇಶಿಸಲಾಗುತ್ತಿದೆ...",
+    error_invalid_phone: "ಸರಿಯಾದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91...)",
+    msg_otp_sent: "OTP ಕಳುಹಿಸಲಾಗಿದೆ!",
+    placeholder_phone: "+91 99999 99999"
+  }
+};
+
+let currentLang = localStorage.getItem('lang') || 'en';
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('lang', lang);
+  document.querySelectorAll('[data-lang-key]').forEach(elem => {
+    const key = elem.getAttribute('data-lang-key');
+    if (translations[lang] && translations[lang][key]) elem.innerText = translations[lang][key];
+  });
+  
+  const phoneInput = document.getElementById('phoneNumber');
+  if(phoneInput && translations[lang].placeholder_phone) {
+      phoneInput.placeholder = translations[lang].placeholder_phone;
+  }
+  
+  document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+  document.getElementById('lang-kn').classList.toggle('active', currentLang === 'kn');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setLanguage(currentLang);
+    setupRecaptcha();
+});
+
+// --- FIREBASE LOGIC ---
+const firebaseConfig = {
+    apiKey: "AIzaSyAYeSt7NO_PQfvdWSyTcs-CJRaVzYqoABA",
+    authDomain: "krishi-surkasha.firebaseapp.com",
+    databaseURL: "https://krishi-surkasha-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "krishi-surkasha",
+    storageBucket: "krishi-surkasha.appspot.com",
+    messagingSenderId: "553320167725",
+    appId: "1:553320167725:web:3485fe2ac23220f8d03ba4"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+function setupRecaptcha() {
+    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+        'size': 'invisible',
+        'callback': (response) => { sendOTP(); }
+    });
+}
+
+function sendOTP() {
+    const phoneNumber = document.getElementById('phoneNumber').value;
+    const messageElem = document.getElementById('message');
+    const sendBtn = document.getElementById('sendBtn');
+    
+    if (phoneNumber.length < 13 || !phoneNumber.startsWith('+')) {
+        messageElem.innerText = translations[currentLang].error_invalid_phone;
+        return;
+    }
+    
+    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    messageElem.innerText = "";
+    
+    const appVerifier = window.recaptchaVerifier;
+
+    auth.signInWithPhoneNumber(phoneNumber, appVerifier)
+        .then((confirmationResult) => {
+            window.confirmationResult = confirmationResult;
+            document.getElementById('phone-section').classList.add('hidden');
+            
+            const otpSection = document.getElementById('otp-section');
+            otpSection.classList.remove('hidden');
+            otpSection.style.animation = "floatUp 0.5s ease-out forwards";
+            
+            messageElem.style.color = '#2e7d32';
+            messageElem.innerText = translations[currentLang].msg_otp_sent;
+        }).catch((error) => {
+            console.error("SMS Error:", error);
+            sendBtn.innerHTML = translations[currentLang].btn_send_otp;
+            messageElem.style.color = '#d32f2f';
+            messageElem.innerText = "Error: " + error.message;
+            if(window.recaptchaVerifier) {
+                window.recaptchaVerifier.render().then(function(widgetId) {
+                    grecaptcha.reset(widgetId);
+                });
+            }
+        });
+}
+
+function verifyOTP() {
+    const code = document.getElementById('otpCode').value;
+    const messageElem = document.getElementById('message');
+
+    if(!code) return;
+
+    window.confirmationResult.confirm(code).then((result) => {
+        messageElem.style.color = '#2e7d32';
+        messageElem.innerHTML = `<i class="fas fa-check-circle"></i> ${translations[currentLang].login_success}`;
+        
+        setTimeout(() => {
+            window.location.href = 'INDEX.HTML';
+        }, 1500);
+
+    }).catch((error) => {
+        messageElem.style.color = '#d32f2f';
+        messageElem.innerText = "Invalid OTP. Please try again.";
+    });
+}
+</script>
+</body>
+</html>

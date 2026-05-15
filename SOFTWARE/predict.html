@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Disease Detector - Krishi Suraksha</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+  <style>
+    /* Styling to match your INDEX.HTML */
+    :root { --primary-color: #2e7d32; --secondary-color: #81c784; }
+    body { margin: 0; font-family: 'Poppins', sans-serif; background-color: #e8f5e9; color: #1a2327; min-height: 100vh; }
+    
+    .aurora-background {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        background: radial-gradient(circle at 10% 20%, rgba(129, 199, 132, 0.4), transparent 40%),
+                    radial-gradient(circle at 80% 90%, rgba(200, 230, 201, 0.4), transparent 50%);
+    }
+    
+    nav {
+        display: flex; justify-content: space-between; align-items: center; padding: 15px 30px;
+        background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+        box-shadow: 0 4px 30px rgba(0,0,0,0.1); border-radius: 50px;
+        margin: 15px auto; width: 95%; max-width: 1200px;
+    }
+    .logo-text { font-size: 1.5em; font-weight: 700; color: var(--primary-color); }
+    .nav-links a { margin: 0 15px; text-decoration: none; color: #333; font-weight: 600; }
+
+    .container { max-width: 800px; margin: 40px auto; padding: 20px; }
+    
+    .upload-card {
+        background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px); border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1); padding: 40px; text-align: center;
+    }
+    
+    .upload-area {
+        border: 3px dashed var(--secondary-color); border-radius: 15px; padding: 40px;
+        margin: 20px 0; cursor: pointer; transition: all 0.3s ease; background: rgba(255, 255, 255, 0.5);
+    }
+    .upload-area:hover { background: rgba(232, 245, 233, 0.8); border-color: var(--primary-color); }
+    .upload-area i { font-size: 3em; color: var(--primary-color); margin-bottom: 15px; }
+    
+    #preview-image { max-width: 100%; max-height: 300px; border-radius: 10px; margin-top: 20px; display: none; }
+    
+    .btn-predict {
+        background: var(--primary-color); color: white; border: none; padding: 12px 30px;
+        font-size: 1.1em; border-radius: 25px; cursor: pointer; margin-top: 20px; display: none;
+    }
+    
+    .result-section { margin-top: 30px; display: none; }
+    .result-card {
+        background: white; border-radius: 15px; padding: 25px; border-left: 5px solid var(--primary-color);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1); text-align: left;
+    }
+    .disease-name { font-size: 1.8em; font-weight: 700; color: var(--primary-color); }
+    .confidence-badge { background: #e8f5e9; color: #2e7d32; padding: 5px 15px; border-radius: 15px; font-weight: 600; float: right; }
+    .action-link { display: inline-block; margin-top: 15px; color: var(--primary-color); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--primary-color); }
+
+    .loader {
+        border: 4px solid #f3f3f3; border-top: 4px solid var(--primary-color); border-radius: 50%;
+        width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; display: none;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    .demo-badge { background-color: #ff9800; color: white; padding: 5px 10px; border-radius: 4px; font-size: 0.8em; display: inline-block; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="aurora-background"></div>
+
+<nav>
+    <div class="logo-text">Krishi Suraksha</div>
+    <div class="nav-links">
+        <a href="INDEX.HTML">Home</a>
+        <a href="field_dashboard.HTML">Dashboard</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="upload-card">
+        <h1 style="color: var(--primary-color); margin-top: 0;">AI Disease Detector</h1>
+        <p>Upload a clear photo of a sugarcane leaf.</p>
+        
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h3>Click to Upload Image</h3>
+        </div>
+
+        <img id="preview-image" src="" alt="Preview">
+        <div class="loader" id="loader"></div>
+        <button class="btn-predict" id="predictBtn" onclick="predictDisease()">Analyze Leaf</button>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-card" id="resultCard">
+                <div id="demoBadge" class="demo-badge" style="display:none;">DEMO MODE (Backend Offline)</div>
+                <div>
+                    <span class="disease-name" id="diseaseName">--</span>
+                    <span class="confidence-badge" id="confidenceValue">--%</span>
+                </div>
+                <p id="diseaseMessage">Analysis complete.</p>
+                <a href="#" id="remedyLink" class="action-link">View Remedies <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const previewImage = document.getElementById('preview-image');
+    const predictBtn = document.getElementById('predictBtn');
+    const loader = document.getElementById('loader');
+    const resultSection = document.getElementById('resultSection');
+    
+    // 1. Show Preview when file is selected
+    fileInput.addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewImage.style.display = 'inline-block';
+                predictBtn.style.display = 'inline-block';
+                resultSection.style.display = 'none';
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // 2. Predict Function
+    function predictDisease() {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        // Reset UI
+        predictBtn.style.display = 'none';
+        loader.style.display = 'block';
+        resultSection.style.display = 'none';
+        document.getElementById('demoBadge').style.display = 'none';
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // Try to talk to Python Backend
+        fetch('http://127.0.0.1:5000/predict', { method: 'POST', body: formData })
+        .then(response => {
+            if (!response.ok) throw new Error("Server Error");
+            return response.json();
+        })
+        .then(data => {
+            loader.style.display = 'none';
+            if (data.status === 'success') showResult(data);
+            else { alert('Error: ' + data.message); predictBtn.style.display = 'inline-block'; }
+        })
+        .catch(error => {
+            // Fallback to Demo Mode if Python is offline
+            console.warn("Backend offline. Switching to Demo Mode.");
+            setTimeout(() => {
+                loader.style.display = 'none';
+                document.getElementById('demoBadge').style.display = 'inline-block';
+                // Simulation for demonstration
+                const diseases = ['RedRot', 'Rust', 'Yellow', 'Mosaic', 'Healthy'];
+                const random = diseases[Math.floor(Math.random() * diseases.length)];
+                showResult({ disease_name: random, confidence: 92.5 }); 
+                predictBtn.style.display = 'inline-block';
+            }, 1500);
+        });
+    }
+
+    // 3. Show Result
+    function showResult(data) {
+        resultSection.style.display = 'block';
+        document.getElementById('diseaseName').innerText = data.disease_name;
+        document.getElementById('confidenceValue').innerText = data.confidence + '%';
+        
+        const linkElem = document.getElementById('remedyLink');
+        const cardElem = document.getElementById('resultCard');
+        const messageElem = document.getElementById('diseaseMessage');
+        let linkUrl = "#";
+
+        // Map AI result to your specific HTML files
+        if(data.disease_name === 'RedRot') { 
+            linkUrl = 'RED_ROT.HTML'; 
+            cardElem.style.borderLeftColor = "#d32f2f"; 
+            messageElem.innerText = "Red Rot detected. Severe fungal infection.";
+        }
+        else if(data.disease_name === 'Rust') { 
+            linkUrl = 'RUST.HTML'; 
+            cardElem.style.borderLeftColor = "#e65100"; 
+            messageElem.innerText = "Rust detected. Look for reddish-brown spots.";
+        }
+        else if(data.disease_name === 'Yellow' || data.disease_name === 'YellowLeaf') { 
+            linkUrl = 'YELLOW.HTML'; 
+            cardElem.style.borderLeftColor = "#fbc02d"; 
+            messageElem.innerText = "Yellow Leaf Disease detected.";
+        }
+        else if(data.disease_name === 'Mosaic') { 
+            linkUrl = 'mosaic.HTML'; 
+            cardElem.style.borderLeftColor = "#7b1fa2"; 
+            messageElem.innerText = "Mosaic Virus detected.";
+        }
+        else { 
+            linkUrl = '#'; 
+            cardElem.style.borderLeftColor = "#2e7d32"; 
+            messageElem.innerText = "Plant looks healthy!";
+        }
+
+        if(data.disease_name === 'Healthy') {
+            linkElem.style.display = 'none';
+        } else {
+            linkElem.style.display = 'inline-block';
+            linkElem.href = linkUrl;
+        }
+    }
+</script>
+</body>
+</html>
