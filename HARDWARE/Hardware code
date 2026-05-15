@@ -1,0 +1,183 @@
+#include <WiFi.h>
+#include <Firebase_ESP_Client.h>
+#include <DHT.h>
+#include <Wire.h>
+#include <BH1750.h>
+
+// =================================================================
+// ===           KRISHI SURAKSHA PROJECT CREDENTIALS             ===
+// =================================================================
+
+#define WIFI_SSID "Knp'z 5G"
+#define WIFI_PASSWORD "knpz1507"
+
+#define API_KEY "AIzaSyAYeSt7NO_PQfvdWSyTcs-CJRaVzYqoABA"
+#define DATABASE_URL "https://krishi-surkasha-default-rtdb.asia-southeast1.firebasedatabase.app"
+
+// =================================================================
+// ===                SENSOR CONFIGURATION                       ===
+// =================================================================
+
+#define DHTPIN 5
+#define DHTTYPE DHT22
+
+#define SOIL_PIN 34
+#define MQ135_PIN 35
+#define RAIN_PIN 32
+
+DHT dht(DHTPIN, DHTTYPE);
+BH1750 lightMeter;
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig config;
+bool signupOK = false;
+
+// Interval changed to 1 second
+unsigned long prevMillis = 0;
+const long interval = 1000;   // 1 second
+
+// =================================================================
+// ===       MAPPING FUNCTIONS TO CALCULATE SENSOR SCORES       ===
+// =================================================================
+
+// Temperature score (ideal 20–30°C)
+float tempScore(float t) {
+  if (t < 15 || t > 40) return 0;
+  if (t >= 20 && t <= 30) return 100;
+  if (t < 20) return (t - 15) * 20;
+  return (40 - t) * 10;
+}
+
+// Humidity score (ideal 40–70%)
+float humidityScore(float h) {
+  if (h < 20 || h > 90) return 0;
+  if (h >= 40 && h <= 70) return 100;
+  if (h < 40) return (h - 20) * 5;
+  return (90 - h) * 5;
+}
+
+// Light score (ideal 300–2000 lux)
+float lightScore(float lux) {
+  if (lux < 100) return 0;
+  if (lux >= 300 && lux <= 2000) return 100;
+  if (lux < 300) return (lux - 100) / 2;
+  if (lux > 2000) return 100 - ((lux - 2000) / 10);
+  return 0;
+}
+
+// Air quality score (MQ135 raw value)
+float airQualityScore(int gas) {
+  if (gas < 100) return 100;
+  if (gas > 1000) return 0;
+  return 100 - ((gas - 100) / 9);
+}
+
+// =================================================================
+
+void connectWiFi() {
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.print("Connecting to WiFi");
+  
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+
+  if (WiFi.status() == WL_CONNECTED)
+    Serial.println("\n✅ Connected to WiFi!");
+  else
+    Serial.println("\n❌ WiFi Connection Failed!");
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  dht.begin();
+  Wire.begin();
+  lightMeter.begin();
+  Serial.println("✅ All sensors initialized.");
+
+  connectWiFi();
+
+  config.api_key = API_KEY;
+  config.database_url = DATABASE_URL;
+
+  if (Firebase.signUp(&config, &auth, "", "")) {
+    signupOK = true;
+    Serial.println("✅ Firebase authentication successful.");
+  } else {
+    Serial.printf("❌ Firebase authentication failed: %s\n", config.signer.signupError.message.c_str());
+  }
+
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectWiFi(true);
+}
+
+void loop() {
+  unsigned long currentMillis = millis();
+  
+  if (currentMillis - prevMillis >= interval) {
+    prevMillis = currentMillis;
+
+    // Read sensors every 1 second
+    float temperature = dht.readTemperature();
+    float humidity = dht.readHumidity();
+    int soilValue = analogRead(SOIL_PIN);
+    float soilPercent = map(soilValue, 4095, 0, 0, 100);
+    int gasValue = analogRead(MQ135_PIN);
+    int rainValue = analogRead(RAIN_PIN);
+    float rainPercent = map(rainValue, 4095, 0, 0, 100);
+    float lightIntensity = lightMeter.readLightLevel();
+
+    // Print on serial monitor
+    Serial.println("------------------------------------");
+    Serial.printf("🌡️ Temperature: %.2f °C\n", temperature);
+    Serial.printf("💧 Humidity: %.2f %%\n", humidity);
+    Serial.printf("🌱 Soil Moisture: %.0f %%\n", soilPercent);
+    Serial.printf("🌫️ Air Quality: %d\n", gasValue);
+    Serial.printf("🌧️ Rain Level: %.0f %%\n", rainPercent);
+    Serial.printf("☀️ Light: %.2f lux\n", lightIntensity);
+
+    // =================================================================
+    // ===       CALCULATE CROP HEALTH PERCENTAGE (0–100%)          ===
+    // =================================================================
+
+    float s_soil = soilPercent;                   
+    float s_temp = tempScore(temperature);        
+    float s_humi = humidityScore(humidity);       
+    float s_light = lightScore(lightIntensity);   
+    float s_air = airQualityScore(gasValue);      
+    float s_rain = rainPercent;                   
+
+    float cropHealth =
+          (s_soil * 0.30) +
+          (s_temp * 0.20) +
+          (s_humi * 0.20) +
+          (s_light * 0.15) +
+          (s_air * 0.10) +
+          (s_rain * 0.05);
+
+    Serial.printf("🌾 Overall Crop Health: %.2f %%\n", cropHealth);
+
+    // =================================================================
+
+    if (Firebase.ready() && signupOK) {
+        FirebaseJson json;
+
+        json.set("temperature", temperature);
+        json.set("humidity", humidity);
+        json.set("soil_moisture", soilPercent);
+        json.set("air_quality", gasValue);
+        json.set("rain_level", rainPercent);
+        json.set("light_intensity", lightIntensity);
+        json.set("crop_health", cropHealth);
+
+        if (Firebase.RTDB.setJSON(&fbdo, "/liveSensorData", &json))
+          Serial.println("✅ All sensor data + crop health sent to Firebase");
+        else
+          Serial.printf("❌ Firebase error: %s\n", fbdo.errorReason().c_str());
+    }
+  }
+}
